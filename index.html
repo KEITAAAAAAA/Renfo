@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Renfo">
+<meta name="theme-color" content="#E6E9EE">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Renfo</title>
+<style>
+:root{--bg:#E6E9EE;--ink:#101827;--blue:#2B4BF2;--yellow:#FFD400;--mute:#5B6475}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:500 18px/1.35 "Avenir Next Condensed","Arial Narrow","Roboto Condensed",system-ui,sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+body.work{background:var(--blue);color:#fff}
+body.rest{background:var(--yellow);color:var(--ink)}
+#app{min-height:100vh;max-width:520px;margin:0 auto;padding:20px 20px 28px;display:flex;flex-direction:column}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+h1{font-size:56px;font-weight:800;line-height:1;letter-spacing:-.02em}
+.sub{color:var(--mute);margin-top:6px}
+.types{margin-top:28px;border-top:2px solid var(--ink)}
+.type{display:block;width:100%;padding:14px 12px;border-bottom:2px solid var(--ink)}
+.type b{display:block;font-size:26px;font-weight:800}
+.type span{color:var(--mute)}
+.type.on{background:var(--ink);color:var(--yellow)}
+.type.on span{color:#cfd4df}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}
+.lv button{text-align:center;padding:12px 4px;border:2px solid var(--ink);font-weight:700}
+.lv button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.info{margin-top:14px;color:var(--mute)}
+.go{margin-top:20px;width:100%;text-align:center;background:var(--blue);color:#fff;padding:18px;font-size:24px;font-weight:800}
+.hist{margin-top:32px}
+.hist h2{font-size:22px;font-weight:800;margin-bottom:6px}
+.hist ul{list-style:none;padding:0}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #c3c8d2}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.q{width:auto;padding:4px 0;font-weight:700;text-decoration:underline}
+.bar{height:6px;background:rgba(255,255,255,.3);margin-top:12px}
+.rest .bar{background:rgba(16,24,39,.2)}
+.bar i{display:block;height:100%;background:currentColor}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 0}
+.big{font-size:min(38vw,190px);font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
+.unit{font-size:24px;font-weight:700;margin-top:6px}
+.name{font-size:34px;font-weight:800;line-height:1.05;margin-top:22px}
+.tip{margin-top:10px;max-width:34ch}
+.btn{width:100%;text-align:center;padding:18px;font-size:24px;font-weight:800;background:var(--yellow);color:var(--ink)}
+.rest .btn{background:var(--ink);color:var(--yellow)}
+.row{display:flex;gap:10px}
+.row .btn{flex:1}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+/* ---------- Données ---------- */
+const LEVELS=[
+  {nom:"Débutant",series:2,repos:60},
+  {nom:"Intermédiaire",series:3,repos:45},
+  {nom:"Avancé",series:4,repos:30}
+];
+const X={
+  pompes:{n:["Pompes sur les genoux","Pompes","Pompes diamant"],m:"r",v:[8,12,15],t:"Dos droit, descends jusqu'à frôler le sol."},
+  dips:{n:"Dips sur chaise",m:"r",v:[8,12,15],t:"Mains sur le bord de la chaise, descends les coudes à 90°."},
+  pike:{n:"Pompes pike",m:"r",v:[6,10,12],t:"Fesses en l'air, la tête descend vers le sol."},
+  superman:{n:"Superman",m:"t",v:[20,30,40],t:"Allongé sur le ventre, lève bras et jambes et tiens la position."},
+  planche:{n:"Planche",m:"t",v:[20,35,55],t:"Corps aligné de la tête aux talons, abdos serrés."},
+  squats:{n:"Squats",m:"r",v:[12,18,25],t:"Dos droit, genoux dans l'axe des pieds."},
+  fentes:{n:"Fentes alternées",m:"r",v:[8,12,16],t:"Nombre de répétitions par jambe."},
+  pont:{n:"Pont fessier",m:"r",v:[12,15,20],t:"Pousse sur les talons, serre les fessiers en haut."},
+  chaise:{n:"Chaise murale",m:"t",v:[20,35,50],t:"Dos au mur, cuisses à l'horizontale."},
+  pointes:{n:"Montées sur pointes",m:"r",v:[15,20,30],t:"Monte sur les pointes, redescends lentement."},
+  crunchs:{n:"Crunchs",m:"r",v:[12,18,25],t:"Ne tire pas sur la nuque, décolle seulement les épaules."},
+  releves:{n:"Relevés de jambes",m:"r",v:[8,12,16],t:"Lombaires collées au sol, jambes tendues."},
+  climbers:{n:"Mountain climbers",m:"t",v:[20,30,40],t:"En position de pompe, ramène les genoux vers la poitrine."},
+  velo:{n:"Bicyclette",m:"r",v:[12,18,24],t:"Coude vers le genou opposé. Compte chaque côté."},
+  burpees:{n:"Burpees",m:"r",v:[5,8,12],t:"Squat, planche, pompe, saut."}
+};
+const TYPES={
+  haut:{nom:"Haut du corps",desc:"Pectoraux, épaules, triceps, dos",ex:["pompes","dips","pike","superman","planche"]},
+  bas:{nom:"Bas du corps",desc:"Cuisses, fessiers, mollets",ex:["squats","fentes","pont","chaise","pointes"]},
+  abdos:{nom:"Abdos et gainage",desc:"Ventre, lombaires, stabilité",ex:["crunchs","planche","releves","climbers","velo"]},
+  full:{nom:"Full body",desc:"Tout le corps en une séance",ex:["squats","pompes","fentes","burpees","planche"]}
+};
+
+/* ---------- Stockage ---------- */
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+let pref=store.get("renfo_pref",{type:"haut",level:1});
+let hist=store.get("renfo_hist",[]);
+if(!TYPES[pref.type]||!LEVELS[pref.level])pref={type:"haut",level:1};
+let run=null;
+
+/* ---------- Outils ---------- */
+const app=document.getElementById("app");
+const nm=e=>Array.isArray(e.n)?e.n[pref.level]:e.n;
+const LV=()=>LEVELS[pref.level];
+let ac;
+function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+let wl=null;
+async function lockScreen(){try{wl=await navigator.wakeLock.request("screen")}catch(e){}}
+function freeScreen(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener("visibilitychange",()=>{if(run&&document.visibilityState==="visible")lockScreen()});
+function weekCount(){
+  const d=new Date(),day=(d.getDay()+6)%7;
+  const monday=new Date(d.getFullYear(),d.getMonth(),d.getDate()-day).getTime();
+  return hist.filter(h=>h.t>=monday).length;
+}
+
+/* ---------- Accueil ---------- */
+function home(){
+  document.body.className="";
+  const T=TYPES[pref.type],L=LV(),wk=weekCount();
+  app.innerHTML=`
+    <h1>Renfo</h1>
+    <p class="sub">${wk} séance${wk>1?"s":""} cette semaine</p>
+    <div class="types">${Object.entries(TYPES).map(([k,t])=>`<button class="type${k===pref.type?" on":""}" data-t="${k}"><b>${t.nom}</b><span>${t.desc}</span></button>`).join("")}</div>
+    <div class="lv">${LEVELS.map((l,i)=>`<button class="${i===pref.level?"on":""}" data-l="${i}">${l.nom}</button>`).join("")}</div>
+    <p class="info">${T.ex.length} exercices, ${L.series} séries chacun, ${L.repos} s de repos</p>
+    <button class="go" id="go">Commencer la séance</button>
+    ${hist.length?`<div class="hist"><h2>Dernières séances</h2><ul>${hist.slice(0,6).map(h=>`<li><span>${TYPES[h.type].nom}, ${LEVELS[h.level].nom.toLowerCase()}</span><span>${new Date(h.t).toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"})}</span></li>`).join("")}</ul></div>`:""}`;
+}
+
+/* ---------- Séance ---------- */
+function start(){
+  beep(440,.01);
+  const ids=TYPES[pref.type].ex,steps=[];
+  ids.forEach((id,i)=>{for(let s=1;s<=LV().series;s++)steps.push({ex:X[id],n:i+1,N:ids.length,set:s})});
+  run={steps,i:0,phase:"work",end:0,running:false,lb:0,t0:Date.now()};
+  lockScreen();
+  runView();
+}
+function runView(){
+  const s=run.steps[run.i],e=s.ex,L=LV(),prog=Math.round(run.i/run.steps.length*100);
+  document.body.className=run.phase;
+  if(run.phase==="work"){
+    const v=e.v[pref.level],timed=e.m==="t";
+    app.innerHTML=`
+      <div class="top"><span>Exercice ${s.n} sur ${s.N}, série ${s.set} sur ${L.series}</span><button class="q" id="quit">Arrêter</button></div>
+      <div class="bar"><i style="width:${prog}%"></i></div>
+      <div class="mid"><div class="big" id="big">${v}</div><div class="unit">${timed?"secondes":"répétitions"}</div><div class="name">${nm(e)}</div><p class="tip">${e.t}</p></div>
+      ${timed?(run.running?'<button class="btn" id="done">Terminer maintenant</button>':'<button class="btn" id="start">Démarrer le chrono</button>'):'<button class="btn" id="done">Série faite</button>'}`;
+  }else{
+    const nx=run.steps[run.i+1],ne=nx.ex,nv=ne.v[pref.level];
+    app.innerHTML=`
+      <div class="top"><span>Repos</span><button class="q" id="quit">Arrêter</button></div>
+      <div class="bar"><i style="width:${prog}%"></i></div>
+      <div class="mid"><div class="big" id="big">${L.repos}</div><div class="unit">secondes</div><div class="name">Ensuite : ${nm(ne)}</div><p class="tip">Série ${nx.set} sur ${L.series}, ${nv} ${ne.m==="t"?"secondes":"répétitions"}</p></div>
+      <div class="row"><button class="btn" id="plus">+15 s</button><button class="btn" id="skip">Passer</button></div>`;
+  }
+}
+function startTimed(){
+  run.running=true;run.lb=0;run.end=Date.now()+run.steps[run.i].ex.v[pref.level]*1000;
+  runView();
+}
+function workDone(){
+  if(run.i>=run.steps.length-1){finish();return}
+  run.phase="rest";run.running=false;run.lb=0;run.end=Date.now()+LV().repos*1000;
+  runView();
+}
+function afterRest(){
+  run.i++;run.phase="work";run.running=false;run.end=0;
+  runView();
+}
+function finish(){
+  const min=Math.max(1,Math.round((Date.now()-run.t0)/60000));
+  hist.unshift({t:Date.now(),type:pref.type,level:pref.level,min});
+  hist=hist.slice(0,100);store.set("renfo_hist",hist);
+  run=null;freeScreen();
+  document.body.className="";
+  app.innerHTML=`<h1>Séance terminée</h1><p class="sub">${min} min d'effort. Bien joué.</p><button class="go" id="back">Retour</button>`;
+}
+
+/* ---------- Chrono ---------- */
+setInterval(()=>{
+  if(!run||!run.end)return;
+  const r=Math.max(0,Math.ceil((run.end-Date.now())/1000));
+  const b=document.getElementById("big");if(b)b.textContent=r;
+  if(r>0&&r<=3&&run.lb!==r){run.lb=r;beep(880,.1)}
+  if(r<=0){run.end=0;beep(1200,.35);run.phase==="rest"?afterRest():workDone()}
+},250);
+
+/* ---------- Événements ---------- */
+app.addEventListener("click",ev=>{
+  const b=ev.target.closest("button");if(!b)return;
+  if(b.dataset.t){pref.type=b.dataset.t;store.set("renfo_pref",pref);home();return}
+  if(b.dataset.l){pref.level=+b.dataset.l;store.set("renfo_pref",pref);home();return}
+  switch(b.id){
+    case"go":start();break;
+    case"start":startTimed();break;
+    case"done":run.end=0;workDone();break;
+    case"plus":run.end+=15000;break;
+    case"skip":run.end=0;afterRest();break;
+    case"quit":if(confirm("Arrêter la séance ? Elle ne sera pas enregistrée.")){run=null;freeScreen();home()}break;
+    case"back":home();break;
+  }
+});
+
+home();
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
